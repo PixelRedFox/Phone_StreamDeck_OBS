@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>StreamDeck OBS</title>
+  <link rel="stylesheet" href="window.css">
+</head>
+<body>
+  <header>
+    <span class="logo"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
+    <div>
+      <h1>StreamDeck для OBS</h1>
+      <p class="muted">Пульт працює · <span id="version"></span></p>
+    </div>
+  </header>
+
+  <section class="card qr-card">
+    <div class="qr-wrap"><img id="qr" alt="QR-код для телефона"></div>
+    <div class="qr-text">
+      <p class="muted">Відскануй камерою телефона<br>(той самий Wi-Fi)</p>
+      <button id="url" class="url" type="button" title="Скопіювати"></button>
+      <div id="urls" class="chips"></div>
+    </div>
+  </section>
+
+  <section class="card status">
+    <div class="row"><span class="dot" id="obsDot"></span><b>OBS</b><span id="obsText" class="muted grow"></span><span id="live" class="badge live" hidden>ЕФІР</span><span id="rec" class="badge rec" hidden>ЗАПИС</span></div>
+    <div class="row"><span class="dot" id="phoneDot"></span><b>Телефони</b><span id="phoneText" class="muted grow"></span></div>
+    <div class="row"><span class="dot" id="musicDot"></span><b>Музика</b><span id="musicText" class="muted grow"></span></div>
+  </section>
+
+  <section class="actions">
+    <button type="button" data-cmd="openDeck"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Пульт на ПК</button>
+    <button type="button" data-cmd="openSounds"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Звуки</button>
+    <button type="button" data-cmd="openVideos"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/></svg>Відео</button>
+    <button type="button" data-cmd="openConfig"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Налаштування</button>
+  </section>
+
+  <label class="card toggle">
+    <div class="grow"><b>Запускати разом з Windows</b><p class="muted">Тихо, одразу в трей</p></div>
+    <input type="checkbox" id="autostart"><span class="switch"></span>
+  </label>
+
+  <footer class="muted">
+    Закриття вікна не зупиняє пульт — він у треї біля годинника.
+    <button type="button" class="link" data-cmd="quit">Вийти повністю</button>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="window.js"></script>
+</body>
+</html>

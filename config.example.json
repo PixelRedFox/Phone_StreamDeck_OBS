@@ -1,0 +1,61 @@
+{
+  "port": 8420,
+  "pin": "",
+  "obs": {
+    "url": "ws://127.0.0.1:4455",
+    "password": ""
+  },
+  "soundsDir": "media/sounds",
+  "videosDir": "media/videos",
+  "custom": [
+    {
+      "label": "Стрім",
+      "action": {
+        "type": "stream"
+      }
+    },
+    {
+      "label": "Запис",
+      "action": {
+        "type": "record"
+      }
+    },
+    {
+      "label": "Мікрофон",
+      "action": {
+        "type": "mute",
+        "input": "Mic/Aux"
+      }
+    },
+    {
+      "label": "Звук ПК",
+      "action": {
+        "type": "mute",
+        "input": "Desktop Audio"
+      }
+    },
+    {
+      "label": "Пауза музики",
+      "color": "#16a34a",
+      "action": {
+        "type": "music",
+        "command": "playpause"
+      }
+    },
+    {
+      "label": "Spotify ⏭",
+      "color": "#1db954",
+      "action": {
+        "type": "music",
+        "app": "spotify",
+        "command": "next"
+      }
+    },
+    {
+      "label": "Стоп медіа",
+      "action": {
+        "type": "stopMedia"
+      }
+    }
+  ]
+}

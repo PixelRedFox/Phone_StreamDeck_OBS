@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0b10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- iPhone: запуск з початкового екрана без панелей Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StreamDeck">
+  <title>StreamDeck</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" data-icon="grid"></span>
+      <div class="brand-text">
+        <strong id="sceneName">StreamDeck</strong>
+        <span class="status"><i id="dot" class="dot"></i><span id="statusLine">Підключення…</span></span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnStream" class="pill" type="button"></button>
+      <button id="btnRecord" class="pill" type="button"></button>
+      <button id="btnFull" class="pill icon-only" type="button" aria-label="На весь екран" data-icon="maximize"></button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <main id="page" class="page"></main>
+  <nav id="tabs" class="tabs"></nav>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="sheet" class="sheet-backdrop" hidden></div>
+
+  <div id="pinDialog" class="sheet-backdrop center" hidden>
+    <form id="pinForm" class="dialog">
+      <h2>Введи PIN</h2>
+      <p>PIN задано в config.json на ПК.</p>
+      <input id="pinInput" inputmode="numeric" autocomplete="off" required>
+      <button type="submit" class="btn primary">Увійти</button>
+    </form>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

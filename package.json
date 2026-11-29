@@ -1,0 +1,27 @@
+{
+  "name": "streamdeck-android",
+  "version": "1.0.0",
+  "description": "Stream Deck для OBS на Android-телефоні через Wi-Fi",
+  "type": "module",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "app": "electron .",
+    "build": "node scripts/build.js",
+    "icons": "node scripts/make-icons.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.6",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.2.1"
+  },
+  "productName": "StreamDeck OBS"
+}
