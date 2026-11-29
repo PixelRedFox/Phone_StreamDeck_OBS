@@ -1,6 +1,7 @@
 // StreamDeck сервер: віддає PWA для телефона і виконує команди (OBS, музика, звуки, відео).
 // Запускається з консолі (server/index.js) або всередині десктоп-програми (desktop/main.js).
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { ObsController } from './obs.js';
 import { MediaController } from './media.js';
+import { ensureCerts } from './certs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -278,9 +280,56 @@ export function startServer({ dataDir = ROOT } = {}) {
     fs.createReadStream(full).pipe(res);
   }
 
-  const server = http.createServer(serveStatic);
-  const wss = new WebSocketServer({ server, path: '/ws' });
-  wss.on('error', () => {}); // помилки прослуховування обробляє server.on('error')
+  // Один WebSocket-сервер на обидва порти: http (8420) і https (8421)
+  const wss = new WebSocketServer({ noServer: true });
+  function attachWs(srv) {
+    srv.on('upgrade', (req, socket, head) => {
+      if (new URL(req.url, 'http://x').pathname !== '/ws') return socket.destroy();
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+    });
+  }
+
+  const server = http.createServer(handle);
+  attachWs(server);
+
+  // Сертифікат для HTTPS — щоб на телефоні працювали «не гасити екран» і повноцінний застосунок
+  let tls = null;
+  try {
+    tls = ensureCerts(path.join(dataDir, 'certs'), lanAddresses().map((a) => a.address));
+  } catch (e) {
+    console.warn(`HTTPS вимкнено: ${e.message}`);
+  }
+  const httpsPort = config.httpsPort || config.port + 1;
+  const secureServer = tls ? https.createServer({ key: tls.key, cert: tls.cert }, handle) : null;
+  if (secureServer) attachWs(secureServer);
+
+  function handle(req, res) {
+    const p = new URL(req.url, 'http://x').pathname;
+    if (p === '/ca.crt' || p === '/StreamDeck-OBS.crt') {
+      // Без Content-Disposition: так Safari на iPhone сам пропонує встановити профіль
+      res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Cache-Control': 'no-store' });
+      return res.end(tls?.caDer || '');
+    }
+    if (p === '/info') {
+      // сторінка налаштування (http) перевіряє https-адресу — дозволяємо цей запит
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
+      });
+      return res.end(JSON.stringify({ https: !!tls, httpsPort }));
+    }
+    return serveStatic(req, res);
+  }
+
+  // Мертві з'єднання (телефон заблокувався / пішов з Wi-Fi) прибираємо за ~30 с
+  const heartbeat = setInterval(() => {
+    for (const c of wss.clients) {
+      if (c.isAlive === false) { c.terminate(); continue; }
+      c.isAlive = false;
+      c.ping();
+    }
+  }, 15000);
 
   function buildState() {
     return JSON.stringify({
@@ -314,11 +363,19 @@ export function startServer({ dataDir = ROOT } = {}) {
     ws.send(JSON.stringify({ type: 'hello', authRequired: !ws.authed }));
     if (ws.authed) ws.send(buildState());
     events.emit('status');
+    ws.isAlive = true;
+    ws.on('pong', () => { ws.isAlive = true; });
     ws.on('close', () => events.emit('status'));
 
     ws.on('message', async (raw) => {
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
+      ws.isAlive = true;
+
+      if (msg.type === 'ping') {
+        ws.send(JSON.stringify({ type: 'pong' }));
+        return;
+      }
 
       if (msg.type === 'auth') {
         ws.authed = String(msg.pin) === String(config.pin);
@@ -343,9 +400,13 @@ export function startServer({ dataDir = ROOT } = {}) {
   function status() {
     // localhost — це браузер на самому ПК, не телефон
     const phones = [...wss.clients].filter((c) => c.readyState === c.OPEN && !/127\.0\.0\.1|::1$/.test(c._socket?.remoteAddress || '')).length;
+    const lan = lanAddresses();
     return {
       port: config.port,
-      urls: lanAddresses().map((a) => ({ url: `http://${a.address}:${config.port}`, name: a.name })),
+      urls: lan.map((a) => ({ url: `http://${a.address}:${config.port}`, name: a.name })),
+      // https — основна адреса для телефона; setup — одноразове встановлення сертифіката
+      secureUrls: httpsReady ? lan.map((a) => ({ url: `https://${a.address}:${httpsPort}`, name: a.name })) : [],
+      setupUrls: httpsReady ? lan.map((a) => ({ url: `http://${a.address}:${config.port}/setup.html`, name: a.name })) : [],
       phones,
       obs: {
         connected: obs.state.connected,
@@ -363,13 +424,16 @@ export function startServer({ dataDir = ROOT } = {}) {
   }
 
   function stop() {
+    clearInterval(heartbeat);
     for (const w of watchers) w.close();
     for (const c of wss.clients) c.terminate();
     server.close();
+    secureServer?.close();
     obs.stop();
     media.stop();
   }
 
+  let httpsReady = false;
   const ready = new Promise((resolve, reject) => {
     server.once('error', (e) => {
       reject(new Error(e.code === 'EADDRINUSE'
@@ -379,7 +443,13 @@ export function startServer({ dataDir = ROOT } = {}) {
     server.listen(config.port, '0.0.0.0', () => {
       obs.start();
       media.start();
-      resolve();
+      if (!secureServer) return resolve();
+      // HTTPS не обов'язковий: якщо порт зайнятий — пульт працює далі через http
+      secureServer.once('error', (e) => {
+        console.warn(`HTTPS-порт ${httpsPort} недоступний: ${e.message}`);
+        resolve();
+      });
+      secureServer.listen(httpsPort, '0.0.0.0', () => { httpsReady = true; resolve(); });
     });
   });
 

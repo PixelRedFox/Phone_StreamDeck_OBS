@@ -3,6 +3,7 @@
 const $ = (sel) => document.querySelector(sel);
 let status = null;
 let selected = 0; // яка з IP-адрес показана в QR
+let setupMode = false;
 
 let toastTimer;
 function toast(text) {
@@ -22,7 +23,18 @@ function render() {
   const s = status;
   $('#version').textContent = `v${s.version}`;
 
-  const urls = s.urls;
+  // Основний QR — захищений пульт (https); «Перше підключення» — сторінка встановлення сертифіката
+  const hasSecure = s.secureUrls.length > 0;
+  if (!hasSecure) setupMode = false;
+  const urls = setupMode ? s.setupUrls : hasSecure ? s.secureUrls : s.urls;
+  $('#mode').hidden = !hasSecure;
+  $('#mode').textContent = setupMode ? '← Назад до пульта' : 'Перше підключення телефона';
+  $('#qrHint').innerHTML = setupMode
+    ? 'Відскануй — відкриється інструкція:<br>встановити сертифікат (один раз)'
+    : hasSecure
+      ? 'Відскануй камерою телефона<br>(той самий Wi-Fi)'
+      : 'Відскануй камерою телефона<br>(той самий Wi-Fi)';
+  $('.qr-card').classList.toggle('setup', setupMode);
   if (selected >= urls.length) selected = 0;
   const u = urls[selected];
   $('#qr').src = u ? u.qr : '';
@@ -53,8 +65,11 @@ function render() {
   $('#autostart').checked = s.autostart;
 }
 
+$('#mode').addEventListener('click', () => { setupMode = !setupMode; render(); });
+
 $('#url').addEventListener('click', () => {
-  const u = status?.urls[selected];
+  const list = !status ? [] : setupMode ? status.setupUrls : status.secureUrls.length ? status.secureUrls : status.urls;
+  const u = list[selected];
   if (!u) return;
   window.deck.run('copy', u.url);
   toast('Адресу скопійовано');

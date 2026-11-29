@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b10">
+  <title>Захищене підключення · StreamDeck</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    :root { color-scheme: dark; --bg: #0a0b10; --surface: rgba(255,255,255,.05); --border: rgba(255,255,255,.08); --text: #f4f5fa; --muted: #8b90a3; --accent: #7c5cff; --ok: #22c55e; --bad: #ef4444; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+      background: radial-gradient(120% 50% at 0% 0%, rgba(124,92,255,.18), transparent 60%), var(--bg);
+      color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    h1 { font-size: 24px; margin: 0; letter-spacing: -.02em; }
+    p { margin: 0; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .step { display: flex; gap: 14px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); }
+    .num { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: rgba(124,92,255,.2); color: #b4a3ff; }
+    .step.done .num { background: var(--ok); color: #fff; }
+    .step b { display: block; margin-bottom: 4px; }
+    .path { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--text); background: rgba(255,255,255,.06); padding: 6px 10px; border-radius: 10px; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 16px; border: 0; background: var(--accent); color: #fff; font: 700 16px system-ui, sans-serif; text-decoration: none; margin-top: 10px; width: 100%; cursor: pointer; }
+    .btn.ghost { background: rgba(255,255,255,.08); }
+    .btn.ok { background: var(--ok); }
+    .result { margin-top: 10px; font-size: 14px; padding: 10px 12px; border-radius: 12px; display: none; }
+    .result.show { display: block; }
+    .result.ok { background: rgba(34,197,94,.14); color: #bbf7d0; }
+    .result.bad { background: rgba(239,68,68,.14); color: #fecaca; }
+    .platform { display: flex; gap: 6px; }
+    .platform button { flex: 1; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 600 14px system-ui, sans-serif; }
+    .platform button.active { background: #fff; color: var(--bg); }
+    [data-os] { display: none; }
+    body[data-show="ios"] [data-os~="ios"], body[data-show="android"] [data-os~="android"] { display: block; }
+  </style>
+</head>
+<body data-show="ios">
+<main>
+  <h1>Захищене підключення</h1>
+  <p class="muted">Один раз на телефоні — і пульт працюватиме через HTTPS: екран не гаснутиме, а з'єднання не рватиметься. Займає хвилину.</p>
+
+  <div class="platform">
+    <button type="button" data-pick="ios">iPhone / iPad</button>
+    <button type="button" data-pick="android">Android</button>
+  </div>
+
+  <div class="step">
+    <span class="num">1</span>
+    <div style="flex:1">
+      <b>Завантаж сертифікат пульта</b>
+      <p class="muted" data-os="ios">Відкрий цю сторінку саме в <b style="display:inline">Safari</b>. Після натискання з'явиться «Профіль завантажено» — натисни «Закрити».</p>
+      <p class="muted" data-os="android">Файл збережеться в «Завантаження».</p>
+      <a class="btn" href="StreamDeck-OBS.crt">Завантажити сертифікат</a>
+    </div>
+  </div>
+
+  <div class="step" data-os="ios">
+    <div style="display:flex;gap:14px">
+      <span class="num">2</span>
+      <div>
+        <b>Встанови профіль</b>
+        <p class="muted">Відкрий «Параметри» — вгорі буде «Профіль завантажено». Натисни його → «Встановити» (введи код телефона) → ще раз «Встановити».</p>
+        <span class="path">Параметри → Профіль завантажено → Встановити</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step" data-os="ios">
+    <div style="display:flex;gap:14px">
+      <span class="num">3</span>
+      <div>
+        <b>Увімкни довіру</b>
+        <p class="muted">Без цього кроку iPhone сертифікату не довірятиме. Увімкни перемикач «StreamDeck OBS Local CA» → «Продовжити».</p>
+        <span class="path">Параметри → Загальні → Про пристрій → Параметри довіри сертифікатам</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step" data-os="android">
+    <div style="display:flex;gap:14px">
+      <span class="num">2</span>
+      <div>
+        <b>Встанови сертифікат</b>
+        <p class="muted">Вибери завантажений файл «StreamDeck-OBS.crt». Назва пункту залежить від телефона — можна знайти пошуком у налаштуваннях: «сертифікат ЦС».</p>
+        <span class="path">Налаштування → Безпека → Шифрування й облікові дані → Встановити сертифікат → Сертифікат ЦС</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="step" id="checkStep">
+    <span class="num" id="checkNum">✓</span>
+    <div style="flex:1">
+      <b>Перевір і відкрий пульт</b>
+      <p class="muted">Якщо все гаразд — відкрий захищений пульт і додай його на початковий екран заново (стару іконку видали).</p>
+      <button class="btn ghost" type="button" id="check">Перевірити</button>
+      <div class="result" id="result"></div>
+      <a class="btn ok" id="open" href="#" style="display:none">Відкрити захищений пульт</a>
+    </div>
+  </div>
+</main>
+
+<script>
+  'use strict';
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const pick = (os) => {
+    document.body.dataset.show = os;
+    for (const b of document.querySelectorAll('[data-pick]')) b.classList.toggle('active', b.dataset.pick === os);
+  };
+  for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => pick(b.dataset.pick);
+  pick(isIOS || !/Android/i.test(navigator.userAgent) ? 'ios' : 'android');
+
+  let secureUrl = null;
+  fetch('info').then((r) => r.json()).then((info) => {
+    if (!info.https) throw new Error('off');
+    secureUrl = `https://${location.hostname}:${info.httpsPort}/`;
+    document.getElementById('open').href = secureUrl;
+  }).catch(() => {
+    show('bad', 'HTTPS на ПК вимкнено. Перезапусти програму StreamDeck OBS.');
+  });
+
+  function show(kind, text) {
+    const el = document.getElementById('result');
+    el.className = `result show ${kind}`;
+    el.textContent = text;
+  }
+
+  document.getElementById('check').onclick = async () => {
+    if (!secureUrl) return;
+    show('', 'Перевіряю…');
+    try {
+      // Запит пройде лише якщо телефон довіряє сертифікату пульта
+      const r = await fetch(secureUrl + 'info', { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      show('ok', 'Готово! Телефон довіряє пульту. Відкривай захищений пульт.');
+      document.getElementById('checkStep').classList.add('done');
+      document.getElementById('open').style.display = 'flex';
+    } catch {
+      show('bad', isIOS
+        ? 'Поки не довіряє. Перевір крок 3 (перемикач у «Параметри довіри сертифікатам») і спробуй ще раз.'
+        : 'Поки не довіряє. Перевір, що сертифікат встановлено як «Сертифікат ЦС», і спробуй ще раз.');
+    }
+  };
+</script>
+</body>
+</html>

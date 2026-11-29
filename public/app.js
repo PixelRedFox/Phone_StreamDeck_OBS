@@ -83,6 +83,7 @@ const ICONS = {
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   invert: '<path d="M17 3l4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16M7 21l-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4M12 2v13"/>',
   plusSquare: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
   sparkles: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15v4M17 17h4M5 3v3M3.5 4.5h3"/>',
@@ -122,19 +123,30 @@ let reqSeq = 1;
 const pending = new Map();
 let connected = false;
 
+let lastMessageAt = 0;
+let retryTimer = null;
+let retryDelay = 300;
+
 function connect() {
+  clearTimeout(retryTimer);
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
-  ws.onopen = () => { connected = true; renderTop(); };
-  ws.onclose = () => {
+  const sock = new WebSocket(`${proto}://${location.host}/ws`);
+  ws = sock;
+  sock.onopen = () => { if (sock !== ws) return; connected = true; retryDelay = 300; lastMessageAt = Date.now(); renderTop(); };
+  sock.onclose = () => {
+    if (sock !== ws) return; // старе з'єднання, яке ми вже замінили
     connected = false;
     for (const p of pending.values()) p.reject(new Error('З\'єднання втрачено'));
     pending.clear();
     renderTop();
-    setTimeout(connect, 1500);
+    retryTimer = setTimeout(connect, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 3000);
   };
-  ws.onmessage = (ev) => {
+  sock.onmessage = (ev) => {
+    if (sock !== ws) return;
+    lastMessageAt = Date.now();
     const msg = JSON.parse(ev.data);
+    if (msg.type === 'pong') return;
     if (msg.type === 'hello' && msg.authRequired) {
       const saved = store('pin');
       if (saved) ws.send(JSON.stringify({ type: 'auth', pin: saved }));
@@ -154,6 +166,34 @@ function connect() {
     }
   };
 }
+
+// Після блокування телефон «заморожує» з'єднання: воно виглядає відкритим, але мертве.
+// Повернувшись на екран, перевіряємо його пінгом і за потреби одразу перепідключаємось.
+function revive() {
+  if (document.visibilityState !== 'visible') return;
+  if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+    connected = false;
+    renderTop();
+    connect();
+    return;
+  }
+  if (ws.readyState !== WebSocket.OPEN) return;
+  const sentAt = Date.now();
+  try { ws.send(JSON.stringify({ type: 'ping' })); } catch { /* перевірка нижче */ }
+  setTimeout(() => {
+    if (lastMessageAt >= sentAt) return; // відповів — живе
+    const dead = ws;
+    connected = false;
+    renderTop();
+    connect(); // нове з'єднання; старе закриваємо без затримки
+    try { dead.close(); } catch { /* вже закрите */ }
+  }, 1500);
+}
+
+document.addEventListener('visibilitychange', revive);
+window.addEventListener('pageshow', revive);
+window.addEventListener('online', revive);
+window.addEventListener('focus', revive);
 
 function request(action) {
   return new Promise((resolve, reject) => {
@@ -1026,8 +1066,29 @@ function openInstallSheet(ios = isIOS) {
       ? 'На iPhone сторінки не можуть розгорнутись на весь екран — але пульт можна встановити як застосунок:'
       : 'Цей браузер не дозволяє повноекранний режим. Встанови пульт як застосунок:'),
     h('div', { class: 'list' }, steps),
-    h('p', { class: 'sheet-note' }, 'Поки пульт відкритий, екран не гасне.')));
+    location.protocol === 'http:' && !isLocalHost
+      ? h('a', { class: 'btn primary secure-link', href: 'setup.html' }, icon('lock'), 'Спершу — захищене підключення')
+      : null,
+    h('p', { class: 'sheet-note' }, location.protocol === 'https:'
+      ? 'Поки пульт відкритий, екран не гасне.'
+      : 'Щоб екран не гас і пульт не відключався, увімкни захищене підключення (HTTPS) — це один раз.')));
 }
+
+// Відкрито з телефона за http — підказуємо перейти на HTTPS (там працює «не гасити екран»)
+const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+async function secureHint() {
+  if (location.protocol !== 'http:' || isLocalHost || store('hideSecureHint') === '1') return;
+  try {
+    const info = await (await fetch('info', { cache: 'no-store' })).json();
+    if (!info.https) return;
+  } catch { return; }
+  const bar = h('div', { class: 'secure-hint' },
+    icon('lock'),
+    h('a', { href: 'setup.html' }, h('b', null, 'Екран гасне і пульт відключається?'), h('span', null, 'Увімкни захищене підключення — 1 хвилина')),
+    h('button', { type: 'button', 'aria-label': 'Сховати', onclick: () => { store('hideSecureHint', '1'); bar.remove(); } }, icon('x')));
+  document.querySelector('.topbar').after(bar);
+}
+secureHint();
 
 // Екран не гасне, поки пульт відкритий. Wake Lock працює лише через HTTPS,
 // тому запасний варіант — крихітне беззвучне відео по колу (iPhone і http)

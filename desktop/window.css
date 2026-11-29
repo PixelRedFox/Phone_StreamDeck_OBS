@@ -130,3 +130,13 @@ footer { font-size: 12px; text-align: center; margin-top: auto; }
   .chips { justify-content: center; }
   .actions { grid-template-columns: repeat(2, 1fr); }
 }
+
+.mode {
+  align-self: flex-start;
+  font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border-radius: 10px;
+  background: rgba(124, 92, 255, .18); color: #c9bdff;
+}
+.mode:hover { background: rgba(124, 92, 255, .28); }
+.qr-card.setup { border-color: rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .06); }
+@media (max-width: 440px) { .mode { align-self: center; } }

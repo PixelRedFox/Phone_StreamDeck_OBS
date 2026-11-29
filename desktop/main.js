@@ -33,9 +33,12 @@ async function qr(url) {
 
 async function fullStatus() {
   const s = deck.status();
+  const withQr = (list) => Promise.all(list.map(async (u) => ({ ...u, qr: await qr(u.url) })));
   return {
     ...s,
-    urls: await Promise.all(s.urls.map(async (u) => ({ ...u, qr: await qr(u.url) }))),
+    urls: await withQr(s.urls),
+    secureUrls: await withQr(s.secureUrls),
+    setupUrls: await withQr(s.setupUrls),
     autostart: app.getLoginItemSettings().openAtLogin,
     version: app.getVersion(),
   };
